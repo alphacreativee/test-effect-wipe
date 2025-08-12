@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bidirectional Wipe Reveal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Arial", sans-serif;
+        background: #0a0a0a;
+        color: white;
+        overflow-x: hidden;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      .section {
+        padding: 4rem 0;
+      }
+
+      .hero {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+
+      .hero h1 {
+        font-size: 3.5rem;
+        font-weight: bold;
+        margin-bottom: 1rem;
+      }
+
+      .hero p {
+        font-size: 1.2rem;
+        opacity: 0.8;
+      }
+
+      /* Reveal Elements */
+      .reveal-element {
+        position: relative;
+        overflow: hidden;
+        margin: 3rem 0;
+        border-radius: 12px;
+      }
+
+      .reveal-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+      }
+
+      /* Grid Layout */
+      .reveal-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 3rem;
+        margin: 3rem 0;
+      }
+
+      .reveal-card {
+        height: 400px;
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #1a1a1a;
+      }
+
+      .reveal-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+        transform: scale(1.05);
+      }
+
+      .reveal-card .card-content {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 2rem;
+        background: linear-gradient(transparent, rgba(0, 0, 0, 0.9));
+        opacity: 0;
+        transform: translateY(30px);
+      }
+
+      .reveal-card h3 {
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .reveal-card p {
+        opacity: 0.8;
+        font-size: 0.9rem;
+      }
+
+      /* Color Variants */
+      .overlay-blue {
+        background: #3b82f6;
+      }
+      .overlay-purple {
+        background: #8b5cf6;
+      }
+      .overlay-pink {
+        background: #ec4899;
+      }
+      .overlay-orange {
+        background: #f97316;
+      }
+      .overlay-green {
+        background: #10b981;
+      }
+      .overlay-red {
+        background: #ef4444;
+      }
+      .overlay-cyan {
+        background: #06b6d4;
+      }
+      .overlay-yellow {
+        background: #f59e0b;
+      }
+
+      /* Direction Indicators */
+      .direction-label {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        z-index: 3;
+      }
+
+      .ltr::after {
+        content: "Left → Right";
+      }
+      .rtl::after {
+        content: "Right → Left";
+      }
+
+      /* Text Section */
+      .text-reveal {
+        padding: 3rem;
+        background: #111;
+        border-radius: 12px;
+        margin: 2rem 0;
+      }
+
+      .text-reveal h2 {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        opacity: 0;
+        transform: translateX(50px);
+      }
+
+      .text-reveal p {
+        font-size: 1.1rem;
+        line-height: 1.6;
+        opacity: 0;
+        transform: translateX(50px);
+      }
+
+      .text-reveal.rtl h2,
+      .text-reveal.rtl p {
+        transform: translateX(-50px);
+      }
+
+      /* Demo Controls */
+      .demo-controls {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: rgba(0, 0, 0, 0.8);
+        padding: 1rem;
+        border-radius: 8px;
+        z-index: 100;
+      }
+
+      .demo-controls button {
+        display: block;
+        width: 100%;
+        padding: 0.5rem 1rem;
+        margin: 0.5rem 0;
+        background: #333;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background 0.3s;
+      }
+
+      .demo-controls button:hover {
+        background: #555;
+      }
+
+      @media (max-width: 768px) {
+        .hero h1 {
+          font-size: 2.5rem;
+        }
+        .reveal-grid {
+          grid-template-columns: 1fr;
+        }
+        .demo-controls {
+          position: relative;
+          margin: 2rem 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <h1>Bidirectional Wipe Reveal</h1>
+        <p>Left-to-Right & Right-to-Left Animations</p>
+      </div>
+    </section>
+
+    <!-- Demo Controls -->
+    <div class="demo-controls">
+      <h4>Controls</h4>
+      <button onclick="resetAnimations()">Reset All</button>
+      <button onclick="playAll()">Play All</button>
+    </div>
+
+    <!-- Left to Right Section -->
+    <section class="section">
+      <div class="container">
+        <h2 style="text-align: center; margin-bottom: 3rem">
+          Left → Right Reveals
+        </h2>
+
+        <div class="reveal-grid">
+          <div class="reveal-element reveal-card ltr">
+            <div class="direction-label ltr"></div>
+            <div class="reveal-overlay overlay-blue"></div>
+            <img
+              src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=400&fit=crop"
+              alt="Mountain"
+            />
+            <div class="card-content">
+              <h3>Mountain Peak</h3>
+              <p>Majestic alpine landscape</p>
+            </div>
+          </div>
+
+          <div class="reveal-element reveal-card ltr">
+            <div class="direction-label ltr"></div>
+            <div class="reveal-overlay overlay-green"></div>
+            <img
+              src="https://images.unsplash.com/photo-1439066615861-d1af74d74000?w=600&h=400&fit=crop"
+              alt="Lake"
+            />
+            <div class="card-content">
+              <h3>Crystal Lake</h3>
+              <p>Serene water reflection</p>
+            </div>
+          </div>
+
+          <div class="reveal-element reveal-card ltr">
+            <div class="direction-label ltr"></div>
+            <div class="reveal-overlay overlay-purple"></div>
+            <img
+              src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=600&h=400&fit=crop"
+              alt="Forest"
+            />
+            <div class="card-content">
+              <h3>Dense Forest</h3>
+              <p>Nature's green sanctuary</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal-element text-reveal ltr">
+          <div class="reveal-overlay overlay-cyan"></div>
+          <h2>Left to Right Text</h2>
+          <p>
+            This text section animates from left to right. The overlay sweeps
+            across, revealing the content with a smooth transition. Perfect for
+            creating engaging storytelling experiences.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right to Left Section -->
+    <section class="section">
+      <div class="container">
+        <h2 style="text-align: center; margin-bottom: 3rem">
+          Right ← Left Reveals
+        </h2>
+
+        <div class="reveal-grid">
+          <div class="reveal-element reveal-card rtl">
+            <div class="direction-label rtl"></div>
+            <div class="reveal-overlay overlay-orange"></div>
+            <img
+              src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=400&fit=crop"
+              alt="Desert"
+            />
+            <div class="card-content">
+              <h3>Golden Desert</h3>
+              <p>Endless sandy horizons</p>
+            </div>
+          </div>
+
+          <div class="reveal-element reveal-card rtl">
+            <div class="direction-label rtl"></div>
+            <div class="reveal-overlay overlay-pink"></div>
+            <img
+              src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=600&h=400&fit=crop"
+              alt="Ocean"
+            />
+            <div class="card-content">
+              <h3>Ocean Waves</h3>
+              <p>Rhythmic blue motion</p>
+            </div>
+          </div>
+
+          <div class="reveal-element reveal-card rtl">
+            <div class="direction-label rtl"></div>
+            <div class="reveal-overlay overlay-red"></div>
+            <img
+              src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=400&fit=crop"
+              alt="Canyon"
+            />
+            <div class="card-content">
+              <h3>Grand Canyon</h3>
+              <p>Carved by time itself</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal-element text-reveal rtl">
+          <div class="reveal-overlay overlay-yellow"></div>
+          <h2>Right to Left Text</h2>
+          <p>
+            This section demonstrates the reverse animation - overlay moves from
+            right to left. Content slides in from the opposite direction,
+            creating visual variety and rhythm in your designs.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mixed Section -->
+    <section class="section">
+      <div class="container">
+        <h2 style="text-align: center; margin-bottom: 3rem">
+          Mixed Directions
+        </h2>
+
+        <div class="reveal-grid">
+          <div class="reveal-element reveal-card ltr">
+            <div class="direction-label ltr"></div>
+            <div class="reveal-overlay overlay-blue"></div>
+            <img
+              src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=400&fit=crop"
+              alt="City"
+            />
+            <div class="card-content">
+              <h3>Urban Skyline</h3>
+              <p>Modern architecture</p>
+            </div>
+          </div>
+
+          <div class="reveal-element reveal-card rtl">
+            <div class="direction-label rtl"></div>
+            <div class="reveal-overlay overlay-green"></div>
+            <img
+              src="https://images.unsplash.com/photo-1439066615861-d1af74d74000?w=600&h=400&fit=crop"
+              alt="Field"
+            />
+            <div class="card-content">
+              <h3>Open Fields</h3>
+              <p>Rolling countryside</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      gsap.registerPlugin(ScrollTrigger);
+
+      function createRevealAnimation(element, direction = "ltr") {
+        const overlay = element.querySelector(".reveal-overlay");
+        const img = element.querySelector("img");
+        const content = element.querySelector(".card-content, h2, p");
+
+        const isRTL = direction === "rtl";
+
+        // Timeline for 2-step reveal
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: element,
+            start: "top 80%",
+            toggleActions: "play none none none",
+          },
+        });
+
+        // Step 1: Overlay slides in
+        tl.fromTo(
+          overlay,
+          {
+            scaleX: 0,
+            transformOrigin: isRTL ? "right" : "left",
+          },
+          {
+            scaleX: 1,
+            transformOrigin: isRTL ? "right" : "left",
+            duration: 0.6,
+            ease: "power2.out",
+          }
+        )
+
+          // Step 2: Overlay slides out
+          .to(
+            overlay,
+            {
+              scaleX: 0,
+              transformOrigin: isRTL ? "left" : "right",
+              duration: 0.6,
+              ease: "power2.inOut",
+            },
+            "+=0.1"
+          );
+
+        // Content animations
+        if (img) {
+          tl.fromTo(
+            img,
+            {
+              opacity: 0,
+              scale: 1.05,
+            },
+            {
+              opacity: 1,
+              scale: 1,
+              duration: 1,
+              ease: "power2.out",
+            },
+            "-=0.4"
+          );
+        }
+
+        if (content) {
+          tl.fromTo(
+            content,
+            {
+              opacity: 0,
+              x: isRTL ? -30 : 30,
+              y: 20,
+            },
+            {
+              opacity: 1,
+              x: 0,
+              y: 0,
+              duration: 0.8,
+              ease: "power2.out",
+            },
+            "-=0.5"
+          );
+        }
+
+        return tl;
+      }
+
+      // Initialize all animations
+      function initAnimations() {
+        // Left to Right elements
+        document.querySelectorAll(".reveal-element.ltr").forEach((element) => {
+          createRevealAnimation(element, "ltr");
+        });
+
+        // Right to Left elements
+        document.querySelectorAll(".reveal-element.rtl").forEach((element) => {
+          createRevealAnimation(element, "rtl");
+        });
+      }
+
+      // Control functions
+      function resetAnimations() {
+        ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+        gsap.set(".reveal-overlay", { scaleX: 1, transformOrigin: "left" });
+        gsap.set("img", { opacity: 0, scale: 1.05 });
+        gsap.set(".card-content, h2, p", { opacity: 0, x: 0, y: 20 });
+
+        setTimeout(initAnimations, 100);
+      }
+
+      function playAll() {
+        document.querySelectorAll(".reveal-element").forEach((element) => {
+          const direction = element.classList.contains("rtl") ? "rtl" : "ltr";
+          const tl = createRevealAnimation(element, direction);
+          tl.scrollTrigger.kill();
+          tl.play();
+        });
+      }
+
+      // Initialize on load
+      document.addEventListener("DOMContentLoaded", initAnimations);
+
+      // Smooth scrolling
+      document.documentElement.style.scrollBehavior = "smooth";
+    </script>
+  </body>
+</html>
